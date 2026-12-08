@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planejamento de Passagem nos Pórticos</title>
+<style>
+:root{--navy:#12304a;--blue:#1769aa;--light:#f2f6fa;--line:#d9e2ea;--green:#16794b;--text:#1d2935;--muted:#607487}
+*{box-sizing:border-box}body{margin:0;background:var(--light);font-family:Arial,Helvetica,sans-serif;color:var(--text)}
+header{background:linear-gradient(120deg,#102c43,#1769aa);color:#fff;padding:28px max(20px,calc((100% - 1180px)/2))}header h1{margin:0 0 7px;font-size:26px}header p{margin:0;color:#dceaf5}
+main{max-width:1180px;margin:24px auto;padding:0 18px}.panel,.summary{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:0 3px 12px #17324d0b}.panel h2{font-size:18px;margin:0 0 16px;color:var(--navy)}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:16px;align-items:end}label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:#415466}input,select{width:100%;padding:11px 12px;border:1px solid #bdcbd7;border-radius:7px;font-size:16px;background:#fff;color:var(--text)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button{border:0;border-radius:7px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#e8eef4;color:var(--navy)}button:hover{filter:brightness(.96)}
+.error{display:none;margin-top:12px;color:#a12626;background:#fff0f0;border:1px solid #f0caca;padding:10px;border-radius:7px}.hint{font-size:13px;color:var(--muted);line-height:1.5;margin:14px 0 0}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{padding:14px;background:#f5f8fb;border-radius:9px}.metric span{display:block;font-size:12px;color:#5d7183;margin-bottom:6px}.metric strong{font-size:22px;color:var(--navy)}
+.route{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:0 3px 12px #17324d0b}.route-head{padding:16px 20px;background:#edf4fa;border-bottom:1px solid var(--line)}.route-head h2{font-size:18px;margin:0;color:var(--navy)}.route-head p{margin:4px 0 0;color:#5b7082;font-size:13px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:12px 13px;text-align:center;border-bottom:1px solid #e5ebf0;font-size:14px}th{background:#f8fafc;color:#42576a;font-size:12px;text-transform:uppercase;letter-spacing:.03em}tbody tr:last-child td{border-bottom:0}td:first-child{font-weight:700;color:var(--navy)}.arrival{font-weight:700;color:var(--green)}.reference{background:#f0f7ff;font-weight:700}.empty{padding:18px;text-align:center;color:var(--muted)}.note{font-size:12px;color:#66798a;line-height:1.5;margin:12px 2px 24px}
+@media(max-width:700px){header{padding:22px 18px}header h1{font-size:22px}.controls,.summary{grid-template-columns:1fr}.metric strong{font-size:20px}}
+@media print{body{background:#fff}header{background:#fff;color:#12304a;padding:10px 0;border-bottom:2px solid #12304a}header p{color:#415466}main{max-width:none;margin:12px 0;padding:0}.panel .actions{display:none}.panel,.summary,.route{box-shadow:none;break-inside:avoid}.route{margin-bottom:12px}.route-head{background:#f2f6fa}button{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Planejamento de Passagem nos Pórticos</h1><p>Previsão de horários a partir de qualquer pórtico — nos dois sentidos da rodovia</p></header>
+<main>
+<section class="panel">
+<h2>Defina o ponto de referência</h2>
+<div class="controls">
+  <div><label for="porticoInicial">Pórtico inicial</label><select id="porticoInicial"><option value="0">PP1 — KM 39,50</option><option value="1">PP2 — KM 104,50</option><option value="2">PP3 — KM 207,05</option><option value="3">PP4 — KM 292,40</option></select></div>
+  <div><label for="horaInicial">Horário de passagem no pórtico (HH:MM)</label><input type="time" id="horaInicial" value="07:55" step="1"></div>
+  <div><label for="vel">Velocidade média (km/h)</label><input type="number" id="vel" min="1" max="200" step="1" value="80"></div>
+</div>
+<div class="actions"><button class="primary" id="calcularBtn" type="button">Calcular nos dois sentidos</button><button class="secondary" id="imprimirBtn" type="button">Imprimir / Salvar PDF</button></div>
+<p class="hint">O horário informado é a passagem pelo pórtico selecionado. A partir dele, o sistema projeta os horários para os demais pórticos no sentido crescente (PP1 → PP4) e no sentido decrescente (PP4 → PP1).</p>
+<div class="error" id="erro" role="alert"></div>
+</section>
+<section class="summary" aria-live="polite">
+ <div class="metric"><span>Pórtico de referência</span><strong id="resumoPortico">PP1</strong></div>
+ <div class="metric"><span>Horário informado</span><strong id="resumoHorario">07:55:00</strong></div>
+ <div class="metric"><span>Velocidade média</span><strong id="resumoVelocidade">80 km/h</strong></div>
+</section>
+<section class="route"><div class="route-head"><h2>Sentido crescente — PP1 → PP4</h2><p id="resumoIda">Horários calculados a partir do pórtico de referência.</p></div><div class="table-wrap"><table id="idaTable"><thead><tr><th>Pórtico de referência / saída</th><th>KM</th><th>Próximo pórtico</th><th>Distância</th><th>Tempo de viagem</th><th>Horário estimado</th></tr></thead><tbody></tbody></table></div></section>
+<section class="route"><div class="route-head"><h2>Sentido decrescente — PP4 → PP1</h2><p id="resumoVolta">Horários calculados a partir do pórtico de referência.</p></div><div class="table-wrap"><table id="voltaTable"><thead><tr><th>Pórtico de referência / saída</th><th>KM</th><th>Próximo pórtico</th><th>Distância</th><th>Tempo de viagem</th><th>Horário estimado</th></tr></thead><tbody></tbody></table></div></section>
+<p class="note">Critério de cálculo: distância entre os quilômetros cadastrados de cada pórtico dividida pela velocidade média informada. O tempo de cada trecho é arredondado para o segundo mais próximo. Os horários são calculados para frente e para trás a partir do horário de passagem no pórtico selecionado. Se o cálculo ultrapassar a meia-noite, o dia adicional será indicado.</p>
+</main>
+<script>
+'use strict';
+const porticos=[{nome:'PP1',km:39.5},{nome:'PP2',km:104.5},{nome:'PP3',km:207.05},{nome:'PP4',km:292.4}];
+const $=id=>document.getElementById(id);
+function formatDuration(seconds){const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=seconds%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
+function formatClock(totalSeconds){const day=Math.floor(totalSeconds/86400);const t=((totalSeconds%86400)+86400)%86400;const h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}${day?` (+${day} ${day===1?'dia':'dias'})`:''}`}
+function timeToSeconds(value){const parts=value.split(':').map(Number);return parts[0]*3600+parts[1]*60+(parts[2]||0)}
+function renderDirection(tableId,referenceIndex,startSeconds,speed,direction){
+  const body=$(tableId).querySelector('tbody');const rows=[];let current=startSeconds;let previous=referenceIndex;let segments=0;
+  const reference=porticos[referenceIndex];
+  const refLabel=`${reference.nome} (referência)`;
+  const targetIndices=direction>0?porticos.map((_,i)=>i).filter(i=>i>referenceIndex):porticos.map((_,i)=>i).filter(i=>i<referenceIndex).reverse();
+  rows.push(`<tr class="reference"><td>${refLabel}</td><td>${reference.km.toFixed(2)}</td><td>—</td><td>—</td><td>—</td><td class="arrival">${formatClock(startSeconds)}</td></tr>`);
+  for(const targetIndex of targetIndices){
+    const from=porticos[previous],to=porticos[targetIndex];
+    const distance=Math.abs(to.km-from.km);const duration=Math.round(distance/speed*3600);
+    current+=direction>0?duration:-duration;
+    rows.push(`<tr><td>${from.nome}</td><td>${from.km.toFixed(2)}</td><td>${to.nome}</td><td>${distance.toFixed(2)} km</td><td>${formatDuration(duration)}</td><td class="arrival">${formatClock(current)}</td></tr>`);
+    previous=targetIndex;segments++;
+  }
+  if(!segments)rows.push(`<tr><td colspan="6" class="empty">Não há outro pórtico neste sentido a partir do ponto selecionado.</td></tr>`);
+  body.innerHTML=rows.join('');
+  return {arrival:current,segments};
+}
+function calcular(){
+  const speed=Number($('vel').value),referenceIndex=Number($('porticoInicial').value),departure=$('horaInicial').value,error=$('erro');
+  error.style.display='none';
+  if(!Number.isFinite(speed)||speed<=0||speed>200){error.textContent='Informe uma velocidade maior que zero e de até 200 km/h.';error.style.display='block';return}
+  if(!departure){error.textContent='Informe o horário de passagem no pórtico inicial.';error.style.display='block';return}
+  if(!Number.isInteger(referenceIndex)||referenceIndex<0||referenceIndex>=porticos.length){error.textContent='Selecione um pórtico inicial válido.';error.style.display='block';return}
+  const start=timeToSeconds(departure);const ref=porticos[referenceIndex];
+  const increasing=renderDirection('idaTable',referenceIndex,start,speed,1);
+  const decreasing=renderDirection('voltaTable',referenceIndex,start,speed,-1);
+  $('resumoPortico').textContent=`${ref.nome} — KM ${ref.km.toFixed(2)}`;
+  $('resumoHorario').textContent=formatClock(start);
+  $('resumoVelocidade').textContent=`${speed} km/h`;
+  $('resumoIda').textContent=increasing.segments?`Referência: ${ref.nome} às ${formatClock(start)} • Projeção no sentido PP1 → PP4.`:`O ponto de referência é o último pórtico deste sentido; não há pórticos adiante.`;
+  $('resumoVolta').textContent=decreasing.segments?`Referência: ${ref.nome} às ${formatClock(start)} • Projeção no sentido PP4 → PP1.`:`O ponto de referência é o primeiro pórtico deste sentido; não há pórticos adiante.`;
+}
+$('calcularBtn').addEventListener('click',calcular);
+$('imprimirBtn').addEventListener('click',()=>window.print());
+$('porticoInicial').addEventListener('change',calcular);
+$('horaInicial').addEventListener('change',calcular);
+$('vel').addEventListener('change',calcular);
+calcular();
+</script>
+</body>
+</html>
