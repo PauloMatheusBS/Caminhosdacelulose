@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validação de Luz Solar — Câmeras</title>
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--ink:#182230;--muted:#667085;--line:#d8dee8;--accent:#1769aa;--accent2:#e8f2fb;--shadow:0 5px 18px rgba(16,24,40,.07)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
+header{background:#142b43;color:white;padding:22px clamp(16px,4vw,48px)}
+header h1{font-size:clamp(21px,3vw,29px);margin:0 0 5px}
+header p{margin:0;color:#d5e2ee}
+main{max-width:1500px;margin:24px auto;padding:0 18px 40px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+button,.file-button{border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:10px 14px;font-weight:600;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}
+button:hover,.file-button:hover{filter:brightness(.97)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;background:var(--panel);padding:12px;border:1px solid var(--line);border-radius:12px 12px 0 0}
+.tab{padding:9px 13px;border-radius:7px;background:#f5f7fa}
+.tab.active{background:var(--accent);border-color:var(--accent);color:white}
+.panel{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:18px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.panel-head h2{font-size:20px;margin:0}
+.panel-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.hours{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}
+.slot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;min-width:0}
+.slot-top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid var(--line)}
+.time{font-weight:700;font-size:16px}
+.slot-actions{display:flex;gap:6px;align-items:center}
+.slot-actions button{padding:5px 8px;font-size:12px}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px;background:#fff}
+.photo-wrap{min-width:0;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.photo-label{padding:6px 8px;background:#f7f9fc;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:#536273}
+.photo{position:relative;aspect-ratio:4/3;background:#eef1f5;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:contain;display:block}
+.empty{color:#788493;text-align:center;padding:8px;font-size:12px}
+.empty strong{display:block;font-size:13px;color:#536273;margin-bottom:4px}
+.upload{display:block;text-align:center;padding:8px 5px;border-top:1px solid var(--line);font-size:12px;color:var(--accent);font-weight:700;cursor:pointer}
+.upload input{display:none}
+.remove-photo{display:block;width:100%;padding:5px;border:0;border-top:1px solid var(--line);border-radius:0;font-size:11px;color:#a12d2d;background:#fff}
+.note{width:100%;border:0;border-top:1px solid var(--line);padding:10px 12px;font:13px Arial;resize:vertical;min-height:38px;outline-color:var(--accent)}
+.add-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.add-row input{padding:9px;border:1px solid var(--line);border-radius:8px}
+.hint{font-size:13px;color:var(--muted);margin:14px 0 0}
+.status{margin-left:auto;color:var(--muted);font-size:13px}
+@media(max-width:600px){main{padding:0 10px 25px}.panel{padding:12px}.hours{grid-template-columns:1fr 1fr;gap:9px}.slot-top{padding:8px}.time{font-size:14px}.slot-actions button{font-size:11px;padding:5px}}
+@media(max-width:390px){.hours{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Validação de incidência solar nas câmeras</h1>
+  <p>Registro fotográfico por pórtico e horário</p>
+</header>
+<main>
+  <div class="toolbar">
+    <button class="primary" id="exportBtn">Baixar página com fotos</button>
+    <button id="clearBtn">Limpar fotos deste pórtico</button>
+    <span class="status" id="status">Pórtico 01 selecionado</span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Selecionar pórtico"></nav>
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2 id="porticoTitle">Pórtico 01</h2><p>Adicione até duas fotografias por horário. As imagens ficam organizadas neste pórtico.</p></div>
+      <button id="addTimeBtn">+ Adicionar horário</button>
+    </div>
+    <div class="hours" id="hours"></div>
+    <div class="add-row">
+      <label for="newTime"><strong>Adicionar horário:</strong></label>
+      <input type="time" id="newTime" value="19:00">
+      <button id="confirmTime">Adicionar</button>
+    </div>
+    <p class="hint">Dica: use fotos registradas pela própria câmera, mantendo o mesmo enquadramento sempre que possível. Para compartilhar pelo GitHub, clique em “Baixar página com fotos” e publique o arquivo gerado.</p>
+  </section>
+</main>
+<script>
+const defaultTimes = ['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+let current = 1;
+const EMBEDDED_DATA = null; // preenchido automaticamente ao exportar a página
+let times = EMBEDDED_DATA ? EMBEDDED_DATA.times : [...defaultTimes];
+const records = EMBEDDED_DATA ? EMBEDDED_DATA.records : Array.from({length:12},()=>({}));
+const tabs = document.getElementById('tabs');
+const hours = document.getElementById('hours');
+const status = document.getElementById('status');
+const pad = n => String(n).padStart(2,'0');
+const label = t => t.slice(0,2)+'h'+t.slice(3);
+function renderTabs(){
+  tabs.innerHTML='';
+  for(let i=1;i<=12;i++){
+    const b=document.createElement('button');
+    b.className='tab'+(i===current?' active':'');
+    b.textContent='Pórtico '+pad(i);
+    b.setAttribute('aria-pressed',i===current?'true':'false');
+    b.onclick=()=>{current=i;render();};
+    tabs.appendChild(b);
+  }
+}
+function render(){
+  renderTabs();
+  document.getElementById('porticoTitle').textContent='Pórtico '+pad(current);
+  status.textContent='Pórtico '+pad(current)+' selecionado';
+  hours.innerHTML='';
+  times.forEach(time=>{
+    let item=records[current-1][time]||{photos:['',''],note:''};
+    // Compatibilidade com páginas exportadas anteriormente, que guardavam apenas uma foto.
+    if(!Array.isArray(item.photos)) item={...item,photos:[item.src||'','']};
+    const card=document.createElement('article');card.className='slot';
+    const top=document.createElement('div');top.className='slot-top';
+    const tm=document.createElement('span');tm.className='time';tm.textContent=label(time);
+    const actions=document.createElement('div');actions.className='slot-actions';
+    const remove=document.createElement('button');remove.textContent='Remover horário';remove.title='Remover horário';remove.onclick=()=>{if(confirm('Remover o horário '+label(time)+' de todos os pórticos?')){times=times.filter(t=>t!==time);render();}};
+    actions.appendChild(remove);top.append(tm,actions);
+    const photos=document.createElement('div');photos.className='photos';
+    for(let index=0;index<2;index++){
+      const wrap=document.createElement('div');wrap.className='photo-wrap';
+      const caption=document.createElement('div');caption.className='photo-label';caption.textContent='Foto '+(index+1);
+      const preview=document.createElement('div');preview.className='photo';
+      if(item.photos[index]){const img=document.createElement('img');img.src=item.photos[index];img.alt='Foto '+(index+1)+' do Pórtico '+pad(current)+' às '+label(time);preview.appendChild(img);}
+      else{const empty=document.createElement('div');empty.className='empty';empty.innerHTML='<strong>Sem fotografia</strong>Carregue uma imagem';preview.appendChild(empty);}
+      const upload=document.createElement('label');upload.className='upload';upload.textContent=item.photos[index]?'Trocar foto':'＋ Carregar foto';
+      const input=document.createElement('input');input.type='file';input.accept='image/*';
+      input.onchange=()=>{const file=input.files&&input.files[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Selecione um arquivo de imagem.');return;}const reader=new FileReader();reader.onload=()=>{const updated=[...item.photos];updated[index]=reader.result;records[current-1][time]={...item,photos:updated};render();};reader.readAsDataURL(file);};
+      upload.appendChild(input);wrap.append(caption,preview,upload);
+      if(item.photos[index]){const clear=document.createElement('button');clear.className='remove-photo';clear.textContent='Excluir foto';clear.onclick=()=>{const updated=[...item.photos];updated[index]='';records[current-1][time]={...item,photos:updated};render();};wrap.appendChild(clear);}
+      photos.appendChild(wrap);
+    }
+    const note=document.createElement('textarea');note.className='note';note.placeholder='Observação (opcional)';note.value=item.note||'';note.setAttribute('aria-label','Observação '+label(time));note.oninput=()=>{records[current-1][time]={...item,note:note.value};};
+    card.append(top,photos,note);hours.appendChild(card);
+  });
+}
+document.getElementById('confirmTime').onclick=()=>{
+  const t=document.getElementById('newTime').value;
+  if(!t){alert('Escolha um horário.');return;}
+  if(times.includes(t)){alert('Esse horário já existe.');return;}
+  times.push(t);times.sort();render();
+};
+document.getElementById('addTimeBtn').onclick=()=>{document.getElementById('newTime').focus();};
+document.getElementById('clearBtn').onclick=()=>{
+  if(confirm('Apagar todas as fotos e observações do Pórtico '+pad(current)+'?')){
+    records[current-1]={};render();
+  }
+};
+function exportPage(){
+  const snapshot={times,records};
+  const encoded=JSON.stringify(snapshot).replace(/</g,'\\u003c');
+  let output=document.documentElement.outerHTML;
+  output=output.replace(/const EMBEDDED_DATA = .*;/, 'const EMBEDDED_DATA = '+encoded+';');
+  const blob=new Blob(['<!DOCTYPE html>\n'+output],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download='validacao_luz_solar_porticos.html';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+document.getElementById('exportBtn').onclick=exportPage;
+render();
+</script>
+</body>
+</html>
