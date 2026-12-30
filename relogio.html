@@ -82,21 +82,31 @@ function som(){
   if(!audio)audio=new AudioContext();
   if(audio.state==="suspended")audio.resume();
 
-  [880,1174,880].forEach((freq,i)=>{
-    const osc=audio.createOscillator();
-    const gain=audio.createGain();
-    const inicio=audio.currentTime+i*.35;
+  const inicio=audio.currentTime;
 
-    osc.frequency.value=freq;
-    osc.connect(gain);
-    gain.connect(audio.destination);
+  // Campainha eletrônica forte e repetida
+  for(let rodada=0;rodada<3;rodada++){
+    [880,1174,880,1174].forEach((freq,i)=>{
+      const osc=audio.createOscillator();
+      const gain=audio.createGain();
 
-    gain.gain.setValueAtTime(.2,inicio);
-    gain.gain.exponentialRampToValueAtTime(.001,inicio+.25);
+      const tempo=inicio+rodada*1.65+i*0.32;
 
-    osc.start(inicio);
-    osc.stop(inicio+.3);
-  });
+      osc.type="square";
+      osc.frequency.value=freq;
+
+      gain.gain.setValueAtTime(0.0001,tempo);
+      gain.gain.linearRampToValueAtTime(0.30,tempo+0.02);
+      gain.gain.setValueAtTime(0.30,tempo+0.20);
+      gain.gain.exponentialRampToValueAtTime(0.0001,tempo+0.28);
+
+      osc.connect(gain);
+      gain.connect(audio.destination);
+
+      osc.start(tempo);
+      osc.stop(tempo+0.30);
+    });
+  }
 }
 
 function atualizar(){
