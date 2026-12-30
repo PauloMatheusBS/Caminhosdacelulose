@@ -5,192 +5,481 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alarme Horário</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
-  margin:0;min-height:100vh;
-  display:grid;place-items:center;
-  background:#0b1220;color:#f3f7fc;
-  font-family:Arial,sans-serif;padding:20px
+  margin:0;
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  background:#0b1220;
+  color:#f3f7fc;
+  font-family:Arial,sans-serif;
+  padding:20px;
 }
+
 main{
   width:min(100%,520px);
-  background:#172538;border:1px solid #34465e;
-  border-radius:22px;padding:30px;text-align:center
+  background:#172538;
+  border:1px solid #34465e;
+  border-radius:22px;
+  padding:28px;
+  text-align:center;
+  box-shadow:0 15px 50px #0005;
 }
-h1{font-size:20px;color:#9ee8c7}
-#clock{font-size:65px;font-weight:bold;margin:25px 0 5px}
+
+h1{
+  font-size:21px;
+  color:#9ee8c7;
+}
+
+#clock{
+  font-size:clamp(48px,13vw,68px);
+  font-weight:bold;
+  margin:25px 0 5px;
+  font-variant-numeric:tabular-nums;
+}
+
 #date{color:#a8b7c9}
+
 .next{
-  background:#101c2c;padding:16px;
-  border-radius:12px;margin:25px 0
+  background:#101c2c;
+  padding:16px;
+  border-radius:12px;
+  margin:25px 0;
 }
+
 button{
-  border:0;border-radius:12px;padding:15px;
-  font-size:15px;font-weight:bold;cursor:pointer;
-  width:100%;margin:5px 0
+  border:0;
+  border-radius:12px;
+  padding:15px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  width:100%;
+  margin:5px 0;
 }
-#toggle{background:#22c785;color:#062117}
-#test{background:#34465e;color:white}
-#status{margin:15px;color:#9ee8c7}
+
+#toggle{
+  background:#22c785;
+  color:#062117;
+}
+
+#test{
+  background:#34465e;
+  color:white;
+}
+
+.status{
+  margin:15px;
+  color:#9ee8c7;
+}
+
 .config{
-  margin-top:25px;padding:15px;
-  background:#101c2c;border-radius:12px;
-  line-height:2
+  margin-top:22px;
+  padding:18px;
+  background:#101c2c;
+  border-radius:12px;
+  text-align:left;
+  line-height:1.7;
+}
+
+.config h3{
+  text-align:center;
+  font-size:15px;
+  margin-top:0;
+}
+
+select,input[type=range]{
+  width:100%;
+  margin:8px 0 15px;
+}
+
+select{
+  padding:12px;
+  border-radius:10px;
+  background:#26364b;
+  color:white;
+  border:1px solid #526780;
+  font-size:14px;
+}
+
+input[type=range]{
+  accent-color:#22c785;
+  cursor:pointer;
+}
+
+.info{
+  color:#9aabc1;
+  font-size:12px;
+  text-align:center;
+  margin-top:20px;
+  line-height:1.6;
 }
 </style>
 </head>
+
 <body>
+
 <main>
-  <h1>◷ ALARME HORÁRIO</h1>
 
-  <div id="clock">00:00:00</div>
-  <div id="date"></div>
+<h1>◷ ALARME HORÁRIO</h1>
 
-  <div class="next">
-    Próximo alarme: <strong id="next">--:--</strong>
-  </div>
+<div id="clock">00:00:00</div>
+<div id="date"></div>
 
-  <button id="toggle">ATIVAR ALARME</button>
-  <button id="test">TESTAR SOM</button>
+<div class="next">
+  Próximo alarme: <strong id="next">--:--</strong>
+</div>
 
-  <div id="status">Alarme desativado</div>
+<button id="toggle">ATIVAR ALARME</button>
+<button id="test">TESTAR SOM</button>
 
-  <div class="config">
-    <strong>CONFIGURAÇÕES</strong><br>
-    Frequência: De hora em hora<br>
-    Início: 06:00<br>
-    Fim: 20:00<br>
-    Alerta: Som + notificação
-  </div>
+<div class="status" id="status">
+  Alarme desativado
+</div>
+
+<div class="config">
+
+<h3>PERSONALIZAR ALARME</h3>
+
+<label for="tipoSom">Tipo de som</label>
+
+<select id="tipoSom">
+  <option value="campainha">Campainha eletrônica</option>
+  <option value="sirene">Sirene</option>
+  <option value="despertador">Despertador clássico</option>
+</select>
+
+<label for="volume">
+  Volume: <strong id="valorVolume">80%</strong>
+</label>
+
+<input
+  type="range"
+  id="volume"
+  min="0"
+  max="100"
+  value="80"
+>
+
+<hr style="border-color:#34465e">
+
+<h3>CONFIGURAÇÕES DE HORÁRIO</h3>
+
+<p>Frequência: De hora em hora</p>
+<p>Início: 06:00</p>
+<p>Fim: 20:00</p>
+<p>Alerta: Som + notificação</p>
+
+</div>
+
+<div class="info">
+  Mantenha esta página aberta no navegador.<br>
+  Permita notificações e áudio para o funcionamento correto.
+</div>
+
 </main>
 
 <script>
-let ativo = localStorage.getItem("alarmeAtivo")==="true";
-let ultimoAlarme="";
-let audio;
 
-const clock=document.getElementById("clock");
-const next=document.getElementById("next");
-const status=document.getElementById("status");
-const toggle=document.getElementById("toggle");
+// CONFIGURAÇÕES
+const INICIO = 6;
+const FIM = 20;
 
-function som(){
-  const AudioContext=window.AudioContext||window.webkitAudioContext;
-  if(!AudioContext)return;
+let ativo =
+  localStorage.getItem("alarmeAtivo") === "true";
 
-  if(!audio)audio=new AudioContext();
-  if(audio.state==="suspended")audio.resume();
+let ultimoAlarme = "";
+let audio = null;
 
-  const inicio=audio.currentTime;
+const clock = document.getElementById("clock");
+const next = document.getElementById("next");
+const status = document.getElementById("status");
+const toggle = document.getElementById("toggle");
 
-  // Campainha eletrônica forte e repetida
-  for(let rodada=0;rodada<3;rodada++){
-    [880,1174,880,1174].forEach((freq,i)=>{
-      const osc=audio.createOscillator();
-      const gain=audio.createGain();
+const tipoSom = document.getElementById("tipoSom");
+const volume = document.getElementById("volume");
+const valorVolume = document.getElementById("valorVolume");
 
-      const tempo=inicio+rodada*1.65+i*0.32;
+// CARREGAR PREFERÊNCIAS
+tipoSom.value =
+  localStorage.getItem("tipoSom") || "campainha";
 
-      osc.type="square";
-      osc.frequency.value=freq;
+volume.value =
+  localStorage.getItem("volumeAlarme") || "80";
 
-      gain.gain.setValueAtTime(0.0001,tempo);
-      gain.gain.linearRampToValueAtTime(0.30,tempo+0.02);
-      gain.gain.setValueAtTime(0.30,tempo+0.20);
-      gain.gain.exponentialRampToValueAtTime(0.0001,tempo+0.28);
+valorVolume.textContent = volume.value + "%";
 
-      osc.connect(gain);
-      gain.connect(audio.destination);
+tipoSom.addEventListener("change",()=>{
+  localStorage.setItem("tipoSom",tipoSom.value);
+});
 
-      osc.start(tempo);
-      osc.stop(tempo+0.30);
-    });
+volume.addEventListener("input",()=>{
+  valorVolume.textContent = volume.value + "%";
+  localStorage.setItem("volumeAlarme",volume.value);
+});
+
+// ATUALIZAR INTERFACE
+function atualizarBotao(){
+  toggle.textContent =
+    ativo ? "DESATIVAR ALARME" : "ATIVAR ALARME";
+
+  status.textContent =
+    ativo ? "🟢 Alarme ativado" : "Alarme desativado";
+}
+
+// MOTOR DE ÁUDIO
+async function prepararAudio(){
+  const AudioContext =
+    window.AudioContext || window.webkitAudioContext;
+
+  if(!AudioContext){
+    throw new Error("Áudio não suportado");
+  }
+
+  if(!audio){
+    audio = new AudioContext();
+  }
+
+  if(audio.state === "suspended"){
+    await audio.resume();
   }
 }
 
-function atualizar(){
-  const agora=new Date();
-  const h=agora.getHours();
-  const m=agora.getMinutes();
-  const s=agora.getSeconds();
+function toque(freq,tempo,duracao,onda,volumeAtual){
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
 
-  clock.textContent=
-    [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
+  osc.type = onda;
+  osc.frequency.setValueAtTime(freq,tempo);
 
-  document.getElementById("date").textContent=
-    agora.toLocaleDateString("pt-BR",{
-      weekday:"long",day:"2-digit",month:"long",year:"numeric"
-    });
+  gain.gain.setValueAtTime(0.001,tempo);
+  gain.gain.linearRampToValueAtTime(
+    volumeAtual * 0.30,
+    tempo + 0.025
+  );
 
-  let proxima=new Date(agora);
-  proxima.setMinutes(0,0,0);
+  gain.gain.setValueAtTime(
+    volumeAtual * 0.30,
+    tempo + duracao * 0.65
+  );
 
-  if(m>0||s>0)proxima.setHours(proxima.getHours()+1);
-  if(proxima.getHours()<6)proxima.setHours(6);
-  if(proxima.getHours()>20){
-    proxima.setDate(proxima.getDate()+1);
-    proxima.setHours(6);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    tempo + duracao
+  );
+
+  osc.connect(gain);
+  gain.connect(audio.destination);
+
+  osc.start(tempo);
+  osc.stop(tempo + duracao);
+}
+
+// TRÊS TIPOS DE ALARME
+async function som(){
+  await prepararAudio();
+
+  const tipo = tipoSom.value;
+  const vol = Number(volume.value)/100;
+
+  if(vol === 0) return;
+
+  const inicio = audio.currentTime + 0.05;
+
+  if(tipo === "campainha"){
+    for(let r=0;r<3;r++){
+      [880,1174,880,1174].forEach((f,i)=>{
+        toque(
+          f,
+          inicio+r*1.65+i*0.32,
+          0.30,
+          "square",
+          vol
+        );
+      });
+    }
   }
 
-  next.textContent=
-    proxima.toLocaleTimeString("pt-BR",{
-      hour:"2-digit",minute:"2-digit"
+  if(tipo === "sirene"){
+    for(let r=0;r<3;r++){
+      for(let i=0;i<8;i++){
+        toque(
+          i%2===0?650:1250,
+          inicio+r*2.1+i*0.25,
+          0.24,
+          "sawtooth",
+          vol
+        );
+      }
+    }
+  }
+
+  if(tipo === "despertador"){
+    for(let r=0;r<4;r++){
+      for(let i=0;i<5;i++){
+        toque(
+          1050,
+          inicio+r*1.4+i*0.23,
+          0.19,
+          "square",
+          vol
+        );
+      }
+    }
+  }
+}
+
+// NOTIFICAÇÃO E ALARME
+async function disparar(){
+  try{
+    await som();
+  }catch(e){
+    status.textContent = "Não foi possível tocar o áudio";
+  }
+
+  if(
+    "Notification" in window &&
+    Notification.permission === "granted"
+  ){
+    new Notification("ALARME HORÁRIO",{
+      body:"São "+clock.textContent+". Hora de conferir!"
+    });
+  }
+
+  status.textContent = "🔔 ALARME DISPARADO!";
+}
+
+// CALCULAR PRÓXIMO HORÁRIO
+function calcularProximo(agora){
+  let proxima = new Date(agora);
+
+  proxima.setMinutes(0,0,0);
+
+  if(
+    agora.getMinutes()>0 ||
+    agora.getSeconds()>0
+  ){
+    proxima.setHours(proxima.getHours()+1);
+  }
+
+  if(proxima.getHours()<INICIO){
+    proxima.setHours(INICIO,0,0,0);
+  }
+
+  if(proxima.getHours()>FIM){
+    proxima.setDate(proxima.getDate()+1);
+    proxima.setHours(INICIO,0,0,0);
+  }
+
+  return proxima;
+}
+
+// RELÓGIO E VERIFICAÇÃO
+function atualizar(){
+  const agora = new Date();
+
+  const h = agora.getHours();
+  const m = agora.getMinutes();
+  const s = agora.getSeconds();
+
+  clock.textContent =
+    [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
+
+  document.getElementById("date").textContent =
+    agora.toLocaleDateString("pt-BR",{
+      weekday:"long",
+      day:"2-digit",
+      month:"long",
+      year:"numeric"
     });
 
-  if(ativo&&m===0&&s<3&&h>=6&&h<=20){
-    const chave=agora.toDateString()+h;
+  const proxima = calcularProximo(agora);
 
-    if(chave!==ultimoAlarme){
-      ultimoAlarme=chave;
+  next.textContent =
+    proxima.toLocaleTimeString("pt-BR",{
+      hour:"2-digit",
+      minute:"2-digit"
+    });
+
+  if(
+    ativo &&
+    m===0 &&
+    s<3 &&
+    h>=INICIO &&
+    h<=FIM
+  ){
+    const chave =
+      agora.toDateString()+"-"+h;
+
+    if(chave !== ultimoAlarme){
+      ultimoAlarme = chave;
       disparar();
     }
   }
 }
 
-async function disparar(){
-  som();
+// BOTÃO ATIVAR
+toggle.addEventListener("click",async()=>{
+  ativo = !ativo;
 
-  if("Notification" in window&&Notification.permission==="granted"){
-    new Notification("Alarme horário",{
-      body:"São "+clock.textContent+". Hora de conferir!"
-    });
-  }
+  localStorage.setItem(
+    "alarmeAtivo",
+    String(ativo)
+  );
 
-  status.textContent="🔔 ALARME DISPARADO!";
-}
-
-async function ativar(){
-  ativo=!ativo;
-  localStorage.setItem("alarmeAtivo",ativo);
-
-  toggle.textContent=ativo?"DESATIVAR ALARME":"ATIVAR ALARME";
-  status.textContent=ativo?"🟢 Alarme ativado":"Alarme desativado";
+  atualizarBotao();
 
   if(ativo){
-    som();
+    try{
+      await prepararAudio();
+      await som();
+    }catch(e){
+      status.textContent =
+        "Clique em testar som para liberar o áudio.";
+    }
 
-    if("Notification" in window&&Notification.permission==="default"){
+    if(
+      "Notification" in window &&
+      Notification.permission === "default"
+    ){
       await Notification.requestPermission();
     }
-  }
-}
 
-toggle.addEventListener("click",ativar);
-document.getElementById("test").addEventListener("click",()=>{
-  som();
-  status.textContent="Teste de som executado!";
+    status.textContent = "🟢 Alarme ativado";
+  }
 });
 
-toggle.textContent=ativo?"DESATIVAR ALARME":"ATIVAR ALARME";
-status.textContent=ativo?"🟢 Alarme ativado":"Alarme desativado";
+// BOTÃO TESTAR
+document.getElementById("test").addEventListener(
+  "click",async()=>{
+    try{
+      await som();
+      status.textContent = "Teste de som executado!";
+    }catch(e){
+      status.textContent =
+        "Não foi possível reproduzir o áudio.";
+    }
+  }
+);
 
+// INICIALIZAÇÃO
+atualizarBotao();
 atualizar();
+
 setInterval(atualizar,500);
 
-document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden)atualizar();
-});
+document.addEventListener(
+  "visibilitychange",()=>{
+    if(!document.hidden){
+      atualizar();
+    }
+  }
+);
+
 </script>
 </body>
 </html>
