@@ -291,11 +291,11 @@ async function som(){
   const inicio = audio.currentTime + 0.05;
 
   if(tipo === "campainha"){
-    for(let r=0;r<3;r++){
+    for(let r=0;r<2;r++){
       [880,1174,880,1174].forEach((f,i)=>{
         toque(
           f,
-          inicio+r*1.80+i*0.10,
+          inicio+r*1.80+i*0.20,
           0.30,
           "square",
           vol
